@@ -4,7 +4,7 @@ on: push
 
 jobs:
   build:
-    runs-on: docker
+    runs-on: ci-docker
 
     permissions:
       contents: read
@@ -102,7 +102,7 @@ jobs:
 
   dockerhub-description:
     name: Docker Hub overview
-    runs-on: docker
+    runs-on: ci-docker
     needs: build
     # Same refs that push images. A failure here (e.g. a PAT without the
     # read/write/delete scope Docker Hub needs for repo metadata) must not
@@ -131,7 +131,7 @@ jobs:
 
   forgejo-release:
     name: Forgejo Release
-    runs-on: docker
+    runs-on: ci-docker
     needs: build
     # Counterpart to .github/workflows/release.yaml, which only ever runs on the
     # GitHub mirror: Forgejo ignores .github/ entirely while .forgejo/ exists, so
@@ -182,7 +182,7 @@ jobs:
 
   trivy-scan:
     name: Trivy SBOM -> Dependency Track
-    runs-on: docker
+    runs-on: ci-docker
     needs: build
     # only on a release tag (pushed by release.yaml's "Run workflow" button, or
     # by a local `mvn release:prepare`)

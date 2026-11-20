@@ -56,7 +56,7 @@ on:
 jobs:
   prepare-release:
     name: mvn release:prepare
-    runs-on: docker
+    runs-on: ci-docker
 
     steps:
       - name: Guard — main only, RELEASE_TOKEN present
