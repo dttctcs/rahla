@@ -1,0 +1,4 @@
+# Codeowner dieses Repos: Forgejo fragt bei jedem Pull Request automatisch
+# diese Personen als Reviewer an. Den Autor des Pull Requests fragt Forgejo nicht an.
+# Die erste Person ist primär zuständig (meiste Commits im Repo).
+* @m.leinweber @i.emadi @b.putranto
