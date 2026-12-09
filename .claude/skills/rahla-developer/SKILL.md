@@ -21,7 +21,7 @@ description: >-
      plugin, skills/rahla-developer/SKILL.md). This in-repo copy exists so contributors get the
      skill when working on the rahla repo itself — keep both in sync when editing. -->
 
-Author Camel integration artifacts for the Rahla Karaf appliance. Rahla is a packaged Karaf 4.4 + Camel 4.x distribution (1.3.6 ships Karaf 4.4.12 + Camel 4.18.4 on JDK 21 — see the README for current versions) that monitors a single directory and hot-loads anything dropped into it. Almost all user-facing development in Rahla happens by writing files into that directory — there is no application code to recompile, no service to restart. Understanding how Rahla wires those files together is the whole job of this skill.
+Author Camel integration artifacts for the Rahla Karaf appliance. Rahla is a packaged Karaf 4.5 + Camel 4.x distribution (1.4.0 ships Karaf 4.5.0 + Camel 4.18.4 on JDK 21 — see the README for current versions) that monitors a single directory and hot-loads anything dropped into it. Almost all user-facing development in Rahla happens by writing files into that directory — there is no application code to recompile, no service to restart. Understanding how Rahla wires those files together is the whole job of this skill.
 
 When **upgrading a service between Rahla versions** (path moves in 1.3.0, the Camel 4.10 → 4.18 jump in 1.3.1, …), don't reconstruct the deltas — the rahla repo ships `migration.md`, a sourced per-version migration reference from 1.2.1 onward, including the relevant upstream Camel breaking changes.
 
@@ -338,7 +338,7 @@ routes:
       to:   "log:feed-b"
 ```
 
-The Camel context referenced must have a matching `<routeTemplate id="my-route-template">` definition with `<templateParameter name="from"/>` etc. — the YAML supplies the parameter values, the Blueprint XML supplies the template body.
+The Camel context referenced must have a matching `<routeTemplate id="my-route-template">` definition with `<templateParameter name="from"/>` etc. — the YAML supplies the parameter values, the Blueprint XML supplies the template body. Only the Camel context that defines the `<routeTemplate>` gets the routes (since 1.4.0): every other context in the container — including a second context in the same Blueprint file — ignores the YAML. Up to 1.3.13 each YAML was applied to *all* Camel contexts, and any context without the template failed to start with `Cannot find RouteTemplate with id …`. Contexts that are not Blueprint (e.g. created in Java) still see every template. The YAML needs the `camel-route-templates` feature (installed, not started, in the assembly).
 
 Multiple template documents can share one YAML file (use `---` separators) and they will be installed together. Editing the YAML re-creates all the routes from that file.
 

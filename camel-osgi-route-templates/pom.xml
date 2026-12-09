@@ -105,6 +105,11 @@
       <artifactId>org.apache.felix.fileinstall</artifactId>
       <scope>provided</scope>
     </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
 
   </dependencies>
 
@@ -120,7 +125,7 @@
     <artifactId>reactor</artifactId>
     <groupId>rahla</groupId>
     <relativePath>../pom.xml</relativePath>
-    <version>1.3.14-SNAPSHOT</version>
+    <version>1.4.0-SNAPSHOT</version>
   </parent>
 
 </project>

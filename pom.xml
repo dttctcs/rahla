@@ -250,13 +250,6 @@
             </dependency>
             <dependency>
                 <groupId>org.apache.karaf.features</groupId>
-                <artifactId>spring-legacy</artifactId>
-                <type>xml</type>
-                <classifier>features</classifier>
-                <version>${karaf.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.apache.karaf.features</groupId>
                 <artifactId>specs</artifactId>
                 <classifier>features</classifier>
                 <type>xml</type>
@@ -607,7 +600,7 @@
         <getRevisionOnce>false</getRevisionOnce>
 
         <!-- Core platform -->
-        <karaf.version>4.4.12</karaf.version>
+        <karaf.version>4.5.0</karaf.version>
         <camel.version>4.18.4</camel.version>
         <groovy.version>4.0.33</groovy.version>
 
@@ -632,11 +625,11 @@
         <stax2-api.version>4.3.2</stax2-api.version>
 
         <!-- Libraries -->
-        <jackson2.version>2.22.4</jackson2.version>
+        <jackson2.version>2.23.0</jackson2.version>
         <commons-collections4.version>4.6.0</commons-collections4.version>
         <lombok.version>1.18.48</lombok.version>
-        <org.apache.felix.fileinstall.version>3.7.4</org.apache.felix.fileinstall.version>
-        <junit-jupiter.version>5.14.4</junit-jupiter.version>
+        <org.apache.felix.fileinstall.version>3.7.6</org.apache.felix.fileinstall.version>
+        <junit-jupiter.version>5.14.5</junit-jupiter.version>
 
         <!-- Observability -->
         <jmx_exporter.version>1.0.1</jmx_exporter.version>
@@ -644,8 +637,8 @@
         <jolokia.version>2.6.5</jolokia.version>
 
         <!-- HTTP: camel-karaf's camel-jetty pins an older 12.1.x; the assembly replaces it (features processing) -->
-        <jetty.version>12.1.15</jetty.version>
-        <opentelemetry-sdk-extension-autoconfigure.version>1.67.0</opentelemetry-sdk-extension-autoconfigure.version>
+        <jetty.version>12.1.16</jetty.version>
+        <opentelemetry-sdk-extension-autoconfigure.version>1.68.0</opentelemetry-sdk-extension-autoconfigure.version>
 
 
         <!-- Maven plugins -->
@@ -655,7 +648,7 @@
         <maven-release-plugin.version>2.5.3</maven-release-plugin.version>
         <maven-install-plugin.version>3.2.0</maven-install-plugin.version>
         <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
-        <maven-surefire-plugin.version>3.5.6</maven-surefire-plugin.version>
+        <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
     </properties>
 
     <scm>
@@ -665,5 +658,5 @@
         <url>https://codeberg.org/dataTactics/rahla</url>
     </scm>
 
-    <version>1.3.14-SNAPSHOT</version>
+    <version>1.4.0-SNAPSHOT</version>
 </project>

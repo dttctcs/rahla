@@ -1,4 +1,19 @@
-# 1.3.14 (unreleased)
+# 1.4.0 (unreleased)
+
+### Bug Fixes
+
+* Route-template YAMLs no longer break unrelated Camel contexts: Camel asks every `RouteTemplateParameterSource` in the registry for routes when a context starts, so a YAML was applied to *all* contexts in the container and each one without the matching `<routeTemplate>` failed with `Cannot find RouteTemplate with id …`. `OsgiRouteTemplateParameterSource` is now bundle-scoped and only hands out routes to a Blueprint bundle whose initializing Camel context defines the template (also correct for two contexts in one file). Non-Blueprint contexts keep the old behaviour
+
+### Dependency Updates
+
+* Karaf `4.4.12` → `4.5.0`: `etc/custom.properties` follows Karaf 4.5's `config.properties` (package versions `4.5.0`, new `javax.annotation*` exports); the `spring-legacy` features repo no longer exists and is dropped from the assembly; the assembly's OSGi execution environment is `JavaSE-21` (the 4.5 plugin rejects 17). pax-logging stays `2.3.5` (matches Karaf 4.5.0)
+* Jackson `2.22.4` → `2.23.0` (`jackson-annotations` 2.23, `woodstox-core` 7.3.0; blacklist ranges moved along)
+* Jetty `12.1.15` → `12.1.16`; `jetty-client`, `jetty-xml` and `jetty-ee-webapp` (now plain `mvn:` bundles from Karaf's Jetty 12.1.14) are lifted to `${jetty.version}` too
+* OpenTelemetry SDK autoconfigure `1.67.0` → `1.68.0`
+* felix fileinstall (compile API) `3.7.4` → `3.7.6`
+* JUnit Jupiter `5.14.4` → `5.14.5`, maven-surefire-plugin `3.5.6` → `3.6.1`
+* `ghcr.io/linuxserver/baseimage-alpine:3.24` → `@sha256:a57dfeed7fa7f1c4ae4586fc6ec694bd8d05e5874ed6e8cb77cc245899e26b64`
+* CI: `sigstore/cosign-installer` `v4.1.2` → `v4.1.4`
 
 # 1.3.13 (2026-11-11)
 

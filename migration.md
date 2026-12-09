@@ -28,7 +28,8 @@ jedissource/graphsource, Loki-Appender.
 | 1.3.4   | 2026-07-06   | 4.18.2   | 4.4.11  | `linuxserver/baseimage-alpine:3.24`          | Forgejo-CI, GitHub-Mirror-Releases, Base-Image 3.23 → 3.24 |
 | 1.3.5   | 2026-08-10   | 4.18.2   | 4.4.11  | `linuxserver/baseimage-alpine:3.24`          | Release aus der Forgejo-UI, Undertow-Pin entfernt, Loki-Appender deprecated |
 | 1.3.6   | 2026-10-27   | **4.18.4** | **4.4.12** | `linuxserver/baseimage-alpine:3.24`      | **Security:** Karaf-CVEs vom 2026-09-28, Camel-CVEs bis 4.18.4; Fradi/Siddhi, jedis-/graphsource, Loki-Appender entfernt; Groovy-Dateien als Bundles |
-| 1.3.13  | unreleased   | 4.18.4   | 4.4.12  | `linuxserver/baseimage-alpine:3.24`          | **Breaking:** kein pax-web/Undertow mehr im Boot, Jetty (`camel-jetty`, 12.1.15) wieder REST-Default, Jolokia als JVM-Agent |
+| 1.3.13  | 2026-11-11   | 4.18.4   | 4.4.12  | `linuxserver/baseimage-alpine:3.24`          | **Breaking:** kein pax-web/Undertow mehr im Boot, Jetty (`camel-jetty`, 12.1.15) wieder REST-Default, Jolokia als JVM-Agent |
+| 1.4.0   | unreleased   | 4.18.4   | **4.5.0** | `linuxserver/baseimage-alpine:3.24`        | Karaf 4.4 → 4.5 (Minor), Jackson 2.23, Jetty 12.1.16 |
 
 Quelle Camel/Karaf-Spalte: `git show <tag>:pom.xml` (`<camel.version>` / `<karaf.version>`).
 Quelle Tag-Daten: `git log -1 --format=%ci <tag>`.
@@ -450,7 +451,7 @@ und antwortet (`pong camel=4.18.4`). Zusätzlich löst die Feature-Union der FLT
 
 ---
 
-### 1.3.13 (unreleased) — kein pax-web/Undertow im Boot, Jetty wieder REST-Default
+### 1.3.13 (2026-11-11) — kein pax-web/Undertow im Boot, Jetty wieder REST-Default
 
 1.3.7–1.3.12 enthalten nur Doku-, CI- und Base-Image-Änderungen (siehe `CHANGELOG.md`).
 
@@ -479,6 +480,46 @@ und antwortet (`pong camel=4.18.4`). Zusätzlich löst die Feature-Union der FLT
 - Wer Servlets/WABs/Whiteboard oder die Webconsole nutzt: `pax-web-http-undertow` (bzw. `-jetty`)
   ins eigene `features.xml`; dann darf der Jolokia-Agent nicht denselben Port 8181 belegen.
 - Jolokia-Clients: Agent 2.x (Protokoll 8.x) statt 1.7; `etc/org.jolokia.osgi.cfg` wird nicht mehr gelesen.
+
+---
+
+### 1.4.0 (unreleased) — Karaf 4.5.0
+
+1. **Karaf 4.4.12 → 4.5.0.** Für Deploy-Artefakte (Blueprint, `features.xml`, Groovy, `.cfg`)
+   ändert sich nichts; Camel bleibt 4.18.4 (camel-karaf hat noch kein neueres Features-Release).
+   Quelle: `pom.xml` `<karaf.version>`.
+2. **Das Feature-Repo `spring-legacy` gibt es in Karaf 4.5 nicht mehr.** Wer in einem eigenen
+   `features.xml` `mvn:org.apache.karaf.features/spring-legacy/…` referenziert oder ein Feature
+   daraus (`spring` 3.x/4.x, `spring-dm`) installiert, muss auf das `spring`-Repo bzw. Spring 5/6
+   wechseln.
+3. **Jackson 2.23.0** (`jackson-annotations` 2.23, `woodstox-core` 7.3.0); ältere Jackson-/Woodstox-
+   Bundles aus Service-Features werden wie bisher per Blacklist ausgefiltert.
+4. **Jetty 12.1.16** für `camel-jetty`; seit Karaf 4.5 werden auch `jetty-client`, `jetty-xml` und
+   `jetty-ee-webapp` angehoben. Quelle: `assembly/src/main/filtered-resources/features-processing.xml`.
+
+5. **Route-Template-YAMLs wirken nur noch auf den Camel-Context, der das `<routeTemplate>`
+   definiert** (bis 1.3.13 auf alle Contexts im Container; jeder Context ohne das Template brach
+   mit `Cannot find RouteTemplate with id …` ab). Wer das bisher umgangen hat (alles in eine
+   Blueprint-Datei, Template-Kopien in jedem Context), kann das zurückbauen. Quelle:
+   `camel-osgi-route-templates/…/OsgiRouteTemplateParameterSource.java`.
+
+**Was Service-Repos tun müssen:** nichts, außer bei `spring-legacy` (Punkt 2). Service-Images mit
+eigenem `etc/custom.properties` müssen die Paketversionen auf `4.5.0` heben und die neuen
+`javax.annotation*`-Exporte übernehmen (siehe Rahlas `etc/custom.properties`).
+
+**Verifikation (2026-12-09):** `mvn --batch-mode clean package` grün; lokale Assembly bootet
+Karaf 4.5.0 ohne `Installed`/`Waiting`-Bundles; ein `deploy/features.xml` mit `camel-blueprint`,
+`camel-jetty`, `camel-groovy`, `camel-jackson` installiert sich automatisch, eine Jetty-REST-Route
+antwortet, eine Groovy-Datei wird als Bundle `rahla.groovy.Hello` aktiv. Jackson (2.23.0), Groovy
+(4.0.33) und Jetty (12.1.16) laufen je in genau einer Version. Im Container (`docker build`):
+`examples/local` (GET/POST/400 aus `onException`) und `examples/redis` gegen Valkey 8 antworten;
+Groovy-JSON (`JsonSlurper` default/LAX/CHAR_BUFFER — `FastStringServiceFactory` über SPI Fly 1.3.8 —,
+`JsonOutput`, `XmlSlurper`, `XmlUtil`, `Date.format`, `LocalDate`) funktioniert als Bundle-Bean, über
+`GroovyBeanFactory` und inline in `<groovy>`; 177 Bundles `Active`. Route-Template-YAML neben den
+Beispielen: `tpl` bekommt `tick-a`/`tick-b`, die Contexts `example`, `redis-example`, `gjson-test` und
+ein zweiter Context in derselben Blueprint-Datei starten ohne Fehler (1.3.13 mit demselben Deploy:
+4× `Cannot find RouteTemplate`). Einzige `ERROR`-Zeile: NPE im Felix-EventDispatcher für
+`org.glassfish.hk2.osgi-resource-locator` — tritt mit 1.3.13 identisch auf, folgenlos.
 
 ## 3. Querschnitt: Camel-Upgrade-Pfad (4.10 → 4.18)
 

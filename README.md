@@ -6,7 +6,7 @@ an OSGi container and **hot-loads everything you drop into one directory** — C
 configs, Groovy beans, route-template YAML, bundles and feature archives — with no rebuild and no
 restart.
 
-Current release ships **Karaf 4.4.12 + Camel 4.18.4** on JDK 21.
+Current release ships **Karaf 4.5.0 + Camel 4.18.4** on JDK 21.
 
 ## Contents
 
@@ -196,7 +196,7 @@ routes:
 ```
 
 The Camel context must define a matching `<routeTemplate id="my-route-template">`; the YAML supplies
-the parameter values.
+the parameter values. Only the Camel context that defines the `<routeTemplate>` gets the routes (since 1.4.0): every other context in the container — including a second context in the same Blueprint file — ignores the YAML. Up to 1.3.13 each YAML was applied to *all* Camel contexts, and any context without the template failed to start with `Cannot find RouteTemplate with id …`. Contexts that are not Blueprint (e.g. created in Java) still see every template. The YAML needs the `camel-route-templates` feature (installed, not started, in the assembly).
 
 ### Redis and JanusGraph clients
 

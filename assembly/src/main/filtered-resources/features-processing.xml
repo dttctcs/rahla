@@ -6,8 +6,8 @@
 
     bundleReplacements: camel-karaf's camel-jetty pins an older Jetty 12.1.x in its features
     descriptor; every Jetty bundle it lists is replaced by ${jetty.version} (parent pom, tracked by
-    Renovate). The wrap:ped jetty-client is not covered (wrap URIs carry the version in their
-    instructions).
+    Renovate). Since Karaf 4.5 jetty-client, jetty-xml and jetty-ee-webapp come as plain mvn:
+    bundles (Karaf's own Jetty 12.1) and are lifted the same way.
 -->
 <featuresProcessing xmlns="http://karaf.apache.org/xmlns/features-processing/v1.0.0" xmlns:f="http://karaf.apache.org/xmlns/features/v1.6.0">
     <bundleReplacements>
@@ -20,6 +20,9 @@
         <bundle originalUri="mvn:org.eclipse.jetty/jetty-server/[12.1,${jetty.version})" replacement="mvn:org.eclipse.jetty/jetty-server/${jetty.version}" mode="maven"/>
         <bundle originalUri="mvn:org.eclipse.jetty/jetty-session/[12.1,${jetty.version})" replacement="mvn:org.eclipse.jetty/jetty-session/${jetty.version}" mode="maven"/>
         <bundle originalUri="mvn:org.eclipse.jetty/jetty-util/[12.1,${jetty.version})" replacement="mvn:org.eclipse.jetty/jetty-util/${jetty.version}" mode="maven"/>
+        <bundle originalUri="mvn:org.eclipse.jetty/jetty-client/[12.1,${jetty.version})" replacement="mvn:org.eclipse.jetty/jetty-client/${jetty.version}" mode="maven"/>
+        <bundle originalUri="mvn:org.eclipse.jetty/jetty-xml/[12.1,${jetty.version})" replacement="mvn:org.eclipse.jetty/jetty-xml/${jetty.version}" mode="maven"/>
+        <bundle originalUri="mvn:org.eclipse.jetty.ee/jetty-ee-webapp/[12.1,${jetty.version})" replacement="mvn:org.eclipse.jetty.ee/jetty-ee-webapp/${jetty.version}" mode="maven"/>
         <bundle originalUri="mvn:org.eclipse.jetty/jetty-util-ajax/[12.1,${jetty.version})" replacement="mvn:org.eclipse.jetty/jetty-util-ajax/${jetty.version}" mode="maven"/>
         <bundle originalUri="mvn:org.eclipse.jetty.http2/jetty-http2-common/[12.1,${jetty.version})" replacement="mvn:org.eclipse.jetty.http2/jetty-http2-common/${jetty.version}" mode="maven"/>
         <bundle originalUri="mvn:org.eclipse.jetty.http2/jetty-http2-hpack/[12.1,${jetty.version})" replacement="mvn:org.eclipse.jetty.http2/jetty-http2-hpack/${jetty.version}" mode="maven"/>
