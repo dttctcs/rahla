@@ -61,6 +61,11 @@ jobs:
           images: |
             docker.io/datatactics/rahla
             #dttctcs/rahla problem with dockerhub
+          # latest=false: metadata-action's default (latest=auto) adds `latest`
+          # on every semver tag event, which would hand it to a v1.3.* release.
+          # `latest` comes only from the type=raw line below.
+          flavor: |
+            latest=false
           tags: |
             type=raw,value=latest,enable=${{ steps.push.outputs.latest == 'true' }}
             type=ref,event=tag
@@ -118,10 +123,11 @@ jobs:
     name: Docker Hub overview
     runs-on: ci-docker
     needs: build
-    # Same refs that push images. A failure here (e.g. a PAT without the
-    # read/write/delete scope Docker Hub needs for repo metadata) must not
-    # turn a release red — the image is already out.
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+    # main only: the overview shows main's README (the 1.4 line); a tag of
+    # the 1.3 line must not replace it with release/1.3's README. A failure
+    # here (e.g. a PAT without the read/write/delete scope Docker Hub needs
+    # for repo metadata) must not turn a build red — the image is already out.
+    if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
