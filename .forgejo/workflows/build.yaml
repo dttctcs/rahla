@@ -10,9 +10,6 @@ jobs:
       contents: read
       packages: write
 
-    outputs:
-      latest: ${{ steps.push.outputs.latest }}
-
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -213,6 +210,7 @@ jobs:
           VERSION="${REF_NAME#v}"                    # v1.3.3 -> 1.3.3 (matches the docker semver tag)
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
           echo "filename=sbom_rahla_${VERSION}.json" >> $GITHUB_OUTPUT
+          echo "line=${VERSION%.*}" >> $GITHUB_OUTPUT   # 1.3.14 -> 1.3
 
       # Trivy scan + Dependency-Track upload live in the shared actions repo
       # (https://codeberg.org/datatactics/forgejo-actions) so the ~20 consuming
@@ -233,11 +231,13 @@ jobs:
           bom: ${{ steps.sbom.outputs.sbom-file }}
           # Release convention (forgejo-actions README): <org>/<repo> under the
           # `containers` collection, addressed by name — no UUID to keep in sync.
-          project-name: ${{ github.repository }}
+          # One DT project per release line (oss/rahla-1.4, oss/rahla-1.3):
+          # keep-versions and is-latest then act within a line, so a 1.4
+          # release never deactivates the maintained 1.3 versions.
+          project-name: ${{ github.repository }}-${{ steps.set-filename.outputs.line }}
           project-version: ${{ steps.set-filename.outputs.version }}
           parent-name: containers
-          # only the 1.4 line (tag on main) is the one DT reports as current
-          is-latest: ${{ needs.build.outputs.latest }}
+          is-latest: true     # newest release of its line
           keep-versions: 3    # the newest three stay active, older ones go inactive
         env:
           DTRACK_URL: ${{ vars.DTRACK_URL }}

@@ -2,7 +2,7 @@
 
 ### Build
 
-* 1.3 is maintained in parallel with 1.4 on `release/1.3` (Karaf 4.4). Renovate keeps the base image, JRE and dependencies current (Karaf stays below 4.5, camel-karaf on 4.18.x), and the nightly auto-release releases this line too. Images are tagged `1.3.x` and `1.3`; `latest` stays with the 1.4 line. CI files match `main` (also cosign-installer 4.1.4)
+* 1.3 is maintained in parallel with 1.4 on `release/1.3` (Karaf 4.4). Renovate keeps the base image, JRE and dependencies current (Karaf stays below 4.5, camel-karaf on 4.18.x), and the nightly auto-release releases this line too. Images are tagged `1.3.x` and `1.3`; `latest` stays with the 1.4 line. Dependency-Track project `oss/rahla-1.3`. CI files match `main` (also cosign-installer 4.1.4)
 
 # 1.3.13 (2026-11-11)
 
