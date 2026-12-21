@@ -3,6 +3,10 @@
   "extends": [
     "config:recommended"
   ],
+  "baseBranchPatterns": [
+    "main",
+    "release/1.3"
+  ],
   "dependencyDashboard": true,
   "packageRules": [
     {
@@ -24,7 +28,7 @@
       "enabled": false
     },
     {
-      "description": "camel.version is a shared Maven property driving BOTH org.apache.camel.karaf:apache-camel (the Karaf features descriptor, which lags) and base org.apache.camel:* artifacts. Disable base-camel updates so the shared property tracks ONLY camel-karaf (https://github.com/apache/camel-karaf) and never exceeds the version the Karaf features actually publish (base camel-core is already ahead, e.g. 4.21 while camel-karaf tops out at 4.18.2). When camel-karaf releases a new version, Renovate bumps the property automatically.",
+      "description": "camel.version is a shared Maven property driving BOTH org.apache.camel.karaf:apache-camel (the Karaf features descriptor, which lags) and base org.apache.camel:* artifacts. Disable base-camel updates so the shared property tracks ONLY camel-karaf and never exceeds the version the Karaf features actually publish (base camel-core is already ahead, e.g. 4.21 while camel-karaf tops out at 4.18.2). When camel-karaf releases a new version, Renovate bumps the property automatically.",
       "matchDatasources": [
         "maven"
       ],
@@ -81,6 +85,26 @@
         "patch"
       ],
       "enabled": false
+    },
+    {
+      "description": "Maintenance line 1.3 (release/1.3) stays on Karaf 4.4 - Karaf 4.5 is the 1.4 line on main. With more than one base branch Renovate prefixes the branch names with the base branch (renovate/main-..., renovate/release/1.3-...).",
+      "matchBaseBranches": [
+        "release/1.3"
+      ],
+      "matchPackageNames": [
+        "/^org\\.apache\\.karaf[.:]/"
+      ],
+      "allowedVersions": "<4.5"
+    },
+    {
+      "description": "Maintenance line 1.3: Camel stays on the 4.18 LTS (a newer Camel may already need Karaf 4.5).",
+      "matchBaseBranches": [
+        "release/1.3"
+      ],
+      "matchPackageNames": [
+        "/^org\\.apache\\.camel\\.karaf:/"
+      ],
+      "allowedVersions": "/^4\\.18\\./"
     }
   ]
 }

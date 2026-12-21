@@ -27,6 +27,19 @@ the unreleased CHANGELOG section itself. Any human commit on `main` → nightly 
 run log) and the release goes through the button as before. Maven Renovate PRs are **not**
 automerged — they are triaged by hand weekly (tests); once merged they ride the next nightly release.
 
+**Two maintained release lines.** `main` = 1.4.x (Karaf 4.5), `release/1.3` = 1.3.x (Karaf 4.4, branched
+from the 1.3.14-SNAPSHOT state after v1.3.13). Renovate targets both (`baseBranchPatterns`; with >1 base
+branch its branches are `renovate/main-…` / `renovate/release/1.3-…`), with `matchBaseBranches` caps on
+`release/1.3`: Karaf `<4.5`, Camel `4.18.x`. The nightly run is a matrix over both branches (a
+`schedule` only fires from the default branch) — the gate runs per branch against that branch's last tag
+(`git describe`), commits go to that branch via the API. The button releases the branch it is started on.
+**Keep `.forgejo/workflows/*.yaml` and `renovate.json` identical on both branches** (Renovate reads its
+config from `main` only; workflows run from the branch's own copy). `build.yaml` sets `latest` only for
+`main` and for tags reachable from `origin/main`; every tag also gets `<major>.<minor>`. Dependency-Track has one project per line (`oss/rahla-1.4`, `oss/rahla-1.3`; the old `oss/rahla` holds the history up to 1.4.0). Fixes for both
+lines: commit on `main`, cherry-pick to `release/1.3` (own CHANGELOG section `# 1.3.x (unreleased)`).
+`release/1.3` needs the same branch protection as `main` (signed commits, `RELEASE_TOKEN` owner on the
+push whitelist, Renovate allowed to merge).
+
 Images are signed in `build.yaml` with cosign (key-based — public Fulcio does not trust Forgejo as
 OIDC issuer): secrets `COSIGN_PRIVATE_KEY` + `COSIGN_PASSWORD`, public key `cosign.pub` in the repo
 root (`cosign.key` is gitignored and must never be committed). `build-push-action` also attaches
@@ -64,7 +77,7 @@ Releases use `maven-release-plugin` (the recent commits `[maven-release-plugin] 
 
 Keep the two changelog-extraction `awk` snippets in sync when you touch either. All dependencies come from Maven Central — there is no extra repository (the `dtacs` repo for the patched Siddhi artifacts went with Fradi in 1.3.6).
 
-**On every version bump (incl. Renovate updates), hand-update the version strings that are NOT derived from the pom:** the `README.md` lines `Current release ships **Karaf … + Camel …**` and `Rahla x.y.z ships **Camel …**`, and add a `CHANGELOG.md` entry. On a **Karaf** bump also update the hardcoded `version=4.5.x` entries in `assembly/src/main/resources/assembly/etc/custom.properties` (copied from Karaf's own `config.properties`) and check that `pax-logging.version` still matches the pax-logging that Karaf's `startup.properties` ships — otherwise the assembly starts two pax-logging versions. Also keep **`camel.version` capped at the latest published `org.apache.camel.karaf:apache-camel` features release** — `assembly/pom.xml` pulls the Karaf `apache-camel` features descriptor by `${camel.version}` (no explicit version), and the Karaf distribution lags camel-core, so don't take Renovate's camel-core version blindly (e.g. use `4.18.2`, not `4.20.0`). Always `mvn package` after a Camel bump. `renovate.json` enforces this automatically for bot PRs: updates for `org.apache.camel:*` (base camel) are disabled so the shared `${camel.version}` property tracks only `org.apache.camel.karaf` (<https://github.com/apache/camel-karaf>) — a "missing" camel PR is intentional; the cap rule above still applies to manual bumps. It also sets `dependencyDashboard: true` (the global self-hosted config disables the dashboard; it is the overview of pending and rate-limited updates).
+**On every version bump (incl. Renovate updates), hand-update the version strings that are NOT derived from the pom:** the `README.md` lines `Current release ships **Karaf … + Camel …**` and `Rahla x.y.z ships **Camel …**`, and add a `CHANGELOG.md` entry. On a **Karaf** bump also update the hardcoded `version=4.5.x` entries in `assembly/src/main/resources/assembly/etc/custom.properties` (copied from Karaf's own `config.properties`) and check that `pax-logging.version` still matches the pax-logging that Karaf's `startup.properties` ships — otherwise the assembly starts two pax-logging versions. Also keep **`camel.version` capped at the latest published `org.apache.camel.karaf:apache-camel` features release** — `assembly/pom.xml` pulls the Karaf `apache-camel` features descriptor by `${camel.version}` (no explicit version), and the Karaf distribution lags camel-core, so don't take Renovate's camel-core version blindly (e.g. use `4.18.2`, not `4.20.0`). Always `mvn package` after a Camel bump. `renovate.json` enforces this automatically for bot PRs: updates for `org.apache.camel:*` (base camel) are disabled so the shared `${camel.version}` property tracks only `org.apache.camel.karaf` — a "missing" camel PR is intentional; the cap rule above still applies to manual bumps. It also sets `dependencyDashboard: true` (the global self-hosted config disables the dashboard; it is the overview of pending and rate-limited updates).
 
 ## Running locally (without Docker)
 

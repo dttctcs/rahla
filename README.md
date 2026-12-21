@@ -7,6 +7,8 @@ configs, Groovy beans, route-template YAML, bundles and feature archives — wit
 restart.
 
 Current release ships **Karaf 4.5.0 + Camel 4.18.4** on JDK 21.
+The 1.3 line (Karaf 4.4) is still maintained in parallel on `release/1.3`, see
+[Image signatures & updates](#image-signatures--updates).
 
 ## Contents
 
@@ -325,6 +327,16 @@ docker buildx imagetools inspect docker.io/datatactics/rahla:<version> --format 
 The base image (`linuxserver/baseimage-alpine`) and the Temurin JRE are pinned by digest and kept
 current by Renovate in one automerged PR. A nightly job cuts a patch release when only Renovate
 commits landed since the last tag, so security fixes in the base layers ship without manual work.
+
+Two release lines get these updates in parallel:
+
+| Line | Karaf | Branch | Image tags |
+|------|-------|--------|------------|
+| 1.4 | 4.5 | `main` | `latest`, `1.4`, `1.4.x` |
+| 1.3 | 4.4 | `release/1.3` | `1.3`, `1.3.x` |
+
+`latest` follows only the 1.4 line. To stay on Karaf 4.4 while still getting base image and JRE
+fixes, pin `datatactics/rahla:1.3`.
 
 ## Build from source
 

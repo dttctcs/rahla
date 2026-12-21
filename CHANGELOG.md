@@ -1,5 +1,9 @@
 # 1.4.1 (unreleased)
 
+### Build
+
+* Two maintained release lines: 1.4 (`main`, Karaf 4.5) and 1.3 (`release/1.3`, Karaf 4.4). Renovate opens PRs against both branches (on `release/1.3` Karaf stays below 4.5 and Camel stays on 4.18.x). The nightly auto-release checks each branch separately. Renovate branches are now named `renovate/<base>-…`. `latest` is set only on images built from `main`, and every release also gets a `<major>.<minor>` tag (`1.4`, `1.3`). Dependency-Track gets one project per line (`oss/rahla-1.4`, `oss/rahla-1.3`), so `keep-versions` and `is-latest` act within a line
+
 # 1.4.0 (2026-12-10)
 
 ### Bug Fixes

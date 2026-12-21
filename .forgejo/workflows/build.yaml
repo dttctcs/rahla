@@ -12,7 +12,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      
+        with:
+          fetch-depth: 0   # "Decide whether to push" asks if a tag sits on main
+
       - name: Set up JDK 21
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
@@ -28,6 +30,30 @@ jobs:
           apt update -qq
           apt install -qq -y docker.io
 
+      # Push (and sign) only from main and release tags. Every other branch —
+      # notably renovate/* and release/1.3 — is built as a CI gate only:
+      # Renovate's automerge waits for this job, and must not overwrite
+      # `latest` on the way.
+      # Two release lines: main = 1.4.x, release/1.3 = 1.3.x. `latest` belongs
+      # to main only — a v1.3.* tag is not on main and gets just its version
+      # tags (1.3.14, 1.3). release.yaml commits to the branch before it pushes
+      # the tag, so "tag reachable from origin/main" is decided reliably.
+      - name: Decide whether to push
+        id: push
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          git config --global --add safe.directory "$PWD"
+          case "$REF" in
+            refs/heads/main) echo "push=true" >> $GITHUB_OUTPUT; LATEST=true ;;
+            refs/tags/*)
+              echo "push=true" >> $GITHUB_OUTPUT
+              if git merge-base --is-ancestor HEAD origin/main; then LATEST=true; else LATEST=false; fi ;;
+            *) echo "push=false" >> $GITHUB_OUTPUT; LATEST=false ;;
+          esac
+          echo "latest=${LATEST}" >> $GITHUB_OUTPUT
+          echo "${REF}: latest=${LATEST}"
+
       - name: Docker meta
         id: meta
         uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
@@ -36,27 +62,15 @@ jobs:
             docker.io/datatactics/rahla
             #dttctcs/rahla problem with dockerhub
           tags: |
-            type=raw,latest
+            type=raw,value=latest,enable=${{ steps.push.outputs.latest == 'true' }}
             type=ref,event=tag
             type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
             type=sha,prefix=
                 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       
-      # Push (and sign) only from main and release tags. Every other branch —
-      # notably renovate/* — is built as a CI gate only: Renovate's automerge
-      # waits for this job, and must not overwrite `latest` on the way.
-      - name: Decide whether to push
-        id: push
-        env:
-          REF: ${{ github.ref }}
-        run: |
-          case "$REF" in
-            refs/heads/main|refs/tags/*) echo "push=true"  >> $GITHUB_OUTPUT ;;
-            *)                           echo "push=false" >> $GITHUB_OUTPUT ;;
-          esac
-
       - name: Login to Dockerhub
         if: steps.push.outputs.push == 'true'
         uses: docker/login-action@dd4fa0671be5250ee6f50aedf4cb05514abda2c7 # v1.14.1
@@ -196,6 +210,7 @@ jobs:
           VERSION="${REF_NAME#v}"                    # v1.3.3 -> 1.3.3 (matches the docker semver tag)
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
           echo "filename=sbom_rahla_${VERSION}.json" >> $GITHUB_OUTPUT
+          echo "line=${VERSION%.*}" >> $GITHUB_OUTPUT   # 1.3.14 -> 1.3
 
       # Trivy scan + Dependency-Track upload live in the shared actions repo
       # (https://codeberg.org/datatactics/forgejo-actions) so the ~20 consuming
@@ -216,10 +231,13 @@ jobs:
           bom: ${{ steps.sbom.outputs.sbom-file }}
           # Release convention (forgejo-actions README): <org>/<repo> under the
           # `containers` collection, addressed by name — no UUID to keep in sync.
-          project-name: ${{ github.repository }}
+          # One DT project per release line (oss/rahla-1.4, oss/rahla-1.3):
+          # keep-versions and is-latest then act within a line, so a 1.4
+          # release never deactivates the maintained 1.3 versions.
+          project-name: ${{ github.repository }}-${{ steps.set-filename.outputs.line }}
           project-version: ${{ steps.set-filename.outputs.version }}
           parent-name: containers
-          is-latest: true     # this release is the one DT reports as current
+          is-latest: true     # newest release of its line
           keep-versions: 3    # the newest three stay active, older ones go inactive
         env:
           DTRACK_URL: ${{ vars.DTRACK_URL }}
