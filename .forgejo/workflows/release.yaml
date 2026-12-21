@@ -33,6 +33,14 @@ name: Prepare Release
 # soon as a human commit sits on main, the nightly run skips and the release
 # is cut by hand via the button. The gate also writes the CHANGELOG entry for
 # the bot commits, so nobody has to.
+#
+# Two maintained release lines: main = 1.4.x (Karaf 4.5), release/1.3 = 1.3.x
+# (Karaf 4.4). Renovate targets both (baseBranchPatterns in renovate.json).
+# A schedule only ever fires from the default branch, so the matrix below runs
+# the nightly gate once per line; each line has its own tags (v1.4.*, v1.3.*,
+# found by `git describe` from that branch) and its own CHANGELOG.md. The
+# button (workflow_dispatch) runs the copy of this file on the branch you pick
+# and releases only that branch — keep this file identical on both branches.
 
 on:
   schedule:
@@ -55,20 +63,40 @@ on:
 
 jobs:
   prepare-release:
-    name: mvn release:prepare
+    name: mvn release:prepare (${{ matrix.branch }})
     runs-on: ci-docker
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: [main, release/1.3]
 
     steps:
-      - name: Guard — main only, RELEASE_TOKEN present
+      # The button releases the branch it was started on; the matrix entries
+      # for the other branch end here (skip=true, every later step is skipped).
+      - name: Select branch
+        id: select
         env:
+          EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
+          BRANCH: ${{ matrix.branch }}
+        run: |
+          if [ "$EVENT" = schedule ] || [ "$REF" = "refs/heads/${BRANCH}" ]; then
+            echo "skip=false" >> $GITHUB_OUTPUT
+          else
+            case "$REF" in
+              refs/heads/main|refs/heads/release/1.3) ;;
+              *) echo "::error::releases are cut from main or release/1.3 only (got ${REF})"; exit 1 ;;
+            esac
+            echo "not ${BRANCH} — nothing to do in this matrix entry"
+            echo "skip=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Guard — RELEASE_TOKEN present
+        if: steps.select.outputs.skip != 'true'
+        env:
           DRY_RUN: ${{ github.event.inputs.dryRun || 'false' }}
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
-          if [ "$REF" != "refs/heads/main" ]; then
-            echo "::error::releases are cut from main only (got ${REF})"
-            exit 1
-          fi
           # A dry run pushes nothing, so it is allowed to run without the token —
           # that way the whole pipeline can be tested before the PAT exists.
           if [ -z "$RELEASE_TOKEN" ]; then
@@ -81,19 +109,27 @@ jobs:
           fi
 
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        if: steps.select.outputs.skip != 'true'
         with:
+          ref: ${{ matrix.branch }}
           fetch-depth: 0            # release:prepare needs the full history + tags
           persist-credentials: false  # auth comes from the credential store below
 
       - name: Auto-release gate (nightly only)
         id: gate
-        if: github.event_name == 'schedule'
+        if: steps.select.outputs.skip != 'true'
         shell: bash
         env:
+          EVENT: ${{ github.event_name }}
           RENOVATE_EMAIL: renovate-bot@datatactics.de
         run: |
           set -eu
           git config --global --add safe.directory "$PWD"
+          # where the release commits are replayed from (see "Publish commits")
+          echo "base=$(git rev-parse HEAD)" >> $GITHUB_OUTPUT
+          if [ "$EVENT" != schedule ]; then
+            echo "skip=false" >> $GITHUB_OUTPUT; exit 0
+          fi
           LAST=$(git describe --tags --abbrev=0 --match 'v*')
           # the bot's commits and everyone else's, release-plugin + merges ignored
           log() { git log --no-merges --format='%ae%x09%s' "${LAST}..HEAD" | grep -v $'\t\[maven-release-plugin\]' || true; }
@@ -135,18 +171,18 @@ jobs:
           git --no-pager diff -- CHANGELOG.md | head -30
 
       - name: Set up JDK 21
-        if: steps.gate.outputs.skip != 'true'
+        if: steps.select.outputs.skip != 'true' && steps.gate.outputs.skip != 'true'
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           java-version: '21'
           distribution: 'temurin'
 
       - name: Install maven
-        if: steps.gate.outputs.skip != 'true'
+        if: steps.select.outputs.skip != 'true' && steps.gate.outputs.skip != 'true'
         run: apt update -qq && apt install -qq -y maven jq
 
       - name: Work out versions
-        if: steps.gate.outputs.skip != 'true'
+        if: steps.select.outputs.skip != 'true' && steps.gate.outputs.skip != 'true'
         id: versions
         env:
           IN_RELEASE: ${{ github.event.inputs.releaseVersion }}
@@ -167,7 +203,7 @@ jobs:
           echo "${CURRENT}  ->  release ${RELEASE}, tag v${RELEASE}, next ${DEV}"
 
       - name: Configure git
-        if: steps.gate.outputs.skip != 'true'
+        if: steps.select.outputs.skip != 'true' && steps.gate.outputs.skip != 'true'
         env:
           SERVER_URL: ${{ github.server_url }}
           ACTOR: ${{ github.actor }}
@@ -200,7 +236,7 @@ jobs:
       # version. Committed before release:prepare, which requires a clean tree
       # and pushes this commit along with its own two.
       - name: Date the changelog section
-        if: steps.gate.outputs.skip != 'true'
+        if: steps.select.outputs.skip != 'true' && steps.gate.outputs.skip != 'true'
         env:
           RELEASE: ${{ steps.versions.outputs.release }}
           DEV: ${{ steps.versions.outputs.dev }}
@@ -230,7 +266,7 @@ jobs:
           fi
 
       - name: mvn release:prepare
-        if: steps.gate.outputs.skip != 'true'
+        if: steps.select.outputs.skip != 'true' && steps.gate.outputs.skip != 'true'
         env:
           RELEASE: ${{ steps.versions.outputs.release }}
           DEV: ${{ steps.versions.outputs.dev }}
@@ -251,12 +287,13 @@ jobs:
       # previous file versions are sent along: if main moved in the meantime the
       # API refuses instead of overwriting.
       - name: Publish commits via API, push the tag
-        if: steps.gate.outputs.skip != 'true' && (github.event.inputs.dryRun || 'false') != 'true'
+        if: steps.select.outputs.skip != 'true' && steps.gate.outputs.skip != 'true' && (github.event.inputs.dryRun || 'false') != 'true'
         shell: bash
         env:
           RELEASE: ${{ steps.versions.outputs.release }}
           API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
-          BASE: ${{ github.sha }}
+          BRANCH: ${{ matrix.branch }}
+          BASE: ${{ steps.gate.outputs.base }}
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -euo pipefail
@@ -284,7 +321,8 @@ jobs:
 
             git log -1 --format=%B "$C" > "$TMP/message"
             jq -n --rawfile message "$TMP/message" --slurpfile files "$TMP/files.json" \
-              '{branch: "main", message: ($message | rtrimstr("\n")), files: $files[0]}' > "$TMP/body.json"
+              --arg branch "$BRANCH" \
+              '{branch: $branch, message: ($message | rtrimstr("\n")), files: $files[0]}' > "$TMP/body.json"
             SUBJECT=$(git log -1 --format=%s "$C")
             CODE=$(curl -sS -o "$TMP/response.json" -w '%{http_code}' -X POST "${API}/contents" \
               -H "Authorization: token ${RELEASE_TOKEN}" -H 'Content-Type: application/json' \
@@ -304,20 +342,21 @@ jobs:
 
           # release:prepare tagged its local (unpublished) commit; move the tag
           # to the commit Forgejo created and push it.
-          git fetch --quiet origin main
+          git fetch --quiet origin "$BRANCH"
           git tag -f "v${RELEASE}" "$TAG_SHA"
           git push origin "refs/tags/v${RELEASE}"
 
       - name: Summary
-        if: steps.gate.outputs.skip != 'true'
+        if: steps.select.outputs.skip != 'true' && steps.gate.outputs.skip != 'true'
         env:
           RELEASE: ${{ steps.versions.outputs.release }}
           DEV: ${{ steps.versions.outputs.dev }}
+          BRANCH: ${{ matrix.branch }}
           DRY_RUN: ${{ github.event.inputs.dryRun || 'false' }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then
             echo "Dry run — nothing was committed, tagged or pushed."
           else
-            echo "Tag v${RELEASE} pushed; main is now on ${DEV}."
+            echo "Tag v${RELEASE} pushed; ${BRANCH} is now on ${DEV}."
             echo "build.yaml picks the tag up: docker image, Trivy -> Dependency Track, Forgejo release."
           fi
