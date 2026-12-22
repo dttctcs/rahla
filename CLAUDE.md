@@ -15,7 +15,7 @@ deps from adoptium's `21/jre/alpine/3.24` Dockerfile (minus `gnupg`) — re-chec
 new alpine release. There is no wget/ESUM/gpg block any more; the digest pin is the integrity check.
 
 `renovate.json` puts both images in one group (`renovate/base-images`, digest + minor/patch,
-**automerge** once `build.yaml` is green on the branch — non-main branches build but never push).
+**automerge** once `build.yaml` is green on the branch — non-main branches build but never push). `automergeType: branch`: Renovate pushes its signed commit straight to `main` / `release/1.3` (bot account `datatactics` is on the push whitelist), because PR merges need an approval the bot never gets.
 Temurin uses a `regex:` versioning that parses `21.0.13_9` / respins `21.0.12.1_1` and keeps the
 `-jre-alpine-3.24` suffix fixed; the LSIO tag only follows its digest. **Moving to alpine 3.25 is
 manual and must change both `FROM` lines together** (musl JRE must match the base).
